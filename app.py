@@ -251,27 +251,26 @@ def prepare_model_args(request_body, request_headers):
 
     for message in request_messages:
         if message:
-            match message["role"]:
-                case "user":
-                    messages.append(
-                        {
-                            "role": message["role"],
-                            "content": message["content"]
-                        }
-                    )
-                case "assistant" | "function" | "tool":
-                    messages_helper = {}
-                    messages_helper["role"] = message["role"]
-                    if "name" in message:
-                        messages_helper["name"] = message["name"]
-                    if "function_call" in message:
-                        messages_helper["function_call"] = message["function_call"]
-                    messages_helper["content"] = message["content"]
-                    if "context" in message:
-                        context_obj = json.loads(message["context"])
-                        messages_helper["context"] = context_obj
-                    
-                    messages.append(messages_helper)
+            if message["role"] == "user":
+                messages.append(
+                    {
+                        "role": message["role"],
+                        "content": message["content"]
+                    }
+                )
+            elif message["role"] in ("assistant", "function", "tool"):
+                messages_helper = {}
+                messages_helper["role"] = message["role"]
+                if "name" in message:
+                    messages_helper["name"] = message["name"]
+                if "function_call" in message:
+                    messages_helper["function_call"] = message["function_call"]
+                messages_helper["content"] = message["content"]
+                if "context" in message:
+                    context_obj = json.loads(message["context"])
+                    messages_helper["context"] = context_obj
+                
+                messages.append(messages_helper)
 
 
     user_security_context = None

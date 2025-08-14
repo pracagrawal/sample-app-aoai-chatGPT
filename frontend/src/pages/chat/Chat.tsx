@@ -702,6 +702,7 @@ const Chat = () => {
   }, [showLoadingMessage, processMessages])
 
   const onShowCitation = (citation: Citation) => {
+    console.log('Citation object:', citation)
     setActiveCitation(citation)
     setIsCitationPanelOpen(true)
   }
@@ -711,20 +712,26 @@ const Chat = () => {
   }
 
   const onViewSource = (citation: Citation) => {
-    if (citation.url && !citation.url.includes('blob.core')) {
-      window.open(citation.url, '_blank')
+    const citationUrl = "https://stmaintenanc687976334727.blob.core.windows.net/maintenance-orchestrator-tsgs/TSGs/" + citation.url
+    if (citationUrl) {
+      window.open(citationUrl, '_blank')
     }
   }
 
   const parseCitationFromMessage = (message: ChatMessage) => {
+    console.log('Parsing citations from message:', message)
     if (message?.role && message?.role === 'tool' && typeof message?.content === "string") {
       try {
         const toolMessage = JSON.parse(message.content) as ToolMessageContent
+        console.log('Parsed tool message:', toolMessage)
+        console.log('Citations found:', toolMessage.citations)
         return toolMessage.citations
-      } catch {
+      } catch (error) {
+        console.log('Error parsing tool message:', error)
         return []
       }
     }
+    console.log('No tool message found or invalid format')
     return []
   }
 
@@ -807,20 +814,26 @@ const Chat = () => {
                       </div>
                     ) : answer.role === 'assistant' ? (
                       <div className={styles.chatMessageGpt}>
-                        {typeof answer.content === "string" && <Answer
-                          answer={{
-                            answer: answer.content,
-                            citations: parseCitationFromMessage(messages[index - 1]),
-                            generated_chart: parsePlotFromMessage(messages[index - 1]),
-                            message_id: answer.id,
-                            feedback: answer.feedback,
-                            exec_results: execResults
-                          }}
-                          onCitationClicked={c => onShowCitation(c)}
-                          onExectResultClicked={() => onShowExecResult(answerId)}
-                        />}
-                      </div>
-                    ) : answer.role === ERROR ? (
+                        {typeof answer.content === "string" && (() => {
+                          const citations = parseCitationFromMessage(messages[index - 1]);
+                          console.log('Citations for assistant message:', citations);
+                          return (
+                            <Answer
+                              answer={{
+                                answer: answer.content,
+                                citations: citations,
+                                generated_chart: parsePlotFromMessage(messages[index - 1]),
+                                message_id: answer.id,
+                                feedback: answer.feedback,
+                                exec_results: execResults
+                              }}
+                              onCitationClicked={c => onShowCitation(c)}
+                              onExectResultClicked={() => onShowExecResult(answerId)}
+                            />
+                          );
+                        })()}
+                        </div>                    
+                      ) : answer.role === ERROR ? (
                       <div className={styles.chatMessageError}>
                         <Stack horizontal className={styles.chatMessageErrorContent}>
                           <ErrorCircleRegular className={styles.errorIcon} style={{ color: 'rgba(182, 52, 67, 1)' }} />
@@ -968,12 +981,12 @@ const Chat = () => {
                 className={styles.citationPanelTitle}
                 tabIndex={0}
                 title={
-                  activeCitation.url && !activeCitation.url.includes('blob.core')
-                    ? activeCitation.url
-                    : activeCitation.title ?? ''
+                  activeCitation.url
+                  ? "https://stmaintenanc687976334727.blob.core.windows.net/maintenance-orchestrator-tsgs/TSGs/" + activeCitation.url
+                  : activeCitation.title ?? ''
                 }
                 onClick={() => onViewSource(activeCitation)}>
-                {activeCitation.title}
+                {activeCitation.title  || activeCitation.url || 'Citation'}
               </h5>
               <div tabIndex={0}>
                 <ReactMarkdown
